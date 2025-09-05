@@ -1,15 +1,16 @@
 const express = require('express');
-const router = express.Router();
-
-
-// Rutas CRUD para Productos
+const router = express.Router()
 const productController = require('../controllers/productController');
 
-// Crear un nuevo producto
-router.post('/products', productController.createProduct);
-
-// Obtener todos los productos
+// Rutas de productos
+router.post('/products', productController.createProduct)
 router.get('/products', productController.getProducts);
 
+// NUEVOS ENDPOINTS
+router.get('/products/count', productController.countProducts);
+router.get('/products/sum-price', productController.sumPriceProducts);
 
+// Ruta para obtener productos por categoría
+router.get('/categories/:id/products', productController.getProductsByCategory);
 module.exports = router;
+

@@ -6,7 +6,7 @@ const pool = new Pool({
  host: process.env.DB_HOST,
  database: process.env.DB_DATABASE,
  password: process.env.DB_PASSWORD,
- port: process.env.DB_PORT,
+ port: parseInt(process.env.DB_PORT) || 5432,
 });
 
 // Verifica la conexión al iniciar
@@ -21,3 +21,12 @@ pool.connect((err, client, release) => {
 module.exports = {
  query: (text, params) => pool.query(text, params),
 };
+
+//http://localhost:3000/api/categories
+//http://localhost:3000/api/products
+//http://localhost:3000/api/categories/2/products
+//http://localhost:3000/api/products
+//http://localhost:3000/api/products/count
+//http://localhost:3000/api/products/sum-price
+
+

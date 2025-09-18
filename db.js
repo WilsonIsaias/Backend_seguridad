@@ -1,26 +1,11 @@
-const { Pool } = require('pg');
-require('dotenv').config();
+// Importamos Prisma Client
+const { PrismaClient } = require('@prisma/client');
 
-const pool = new Pool({
- user: process.env.DB_USER,
- host: process.env.DB_HOST,
- database: process.env.DB_DATABASE,
- password: process.env.DB_PASSWORD,
- port: parseInt(process.env.DB_PORT) || 5432,
-});
+// Creamos una única instancia de Prisma para toda la aplicación
+const prisma = new PrismaClient();
 
-// Verifica la conexión al iniciar
-pool.connect((err, client, release) => {
- if (err) {
- return console.error('Error adquiriendo cliente', err.stack);
- }
- console.log('Conexión a PostgreSQL establecida exitosamente.');
- client.release();
-});
-
-module.exports = {
- query: (text, params) => pool.query(text, params),
-};
+// Exportamos la instancia para usar en controllers
+module.exports = prisma;
 
 //http://localhost:3000/api/categories
 //http://localhost:3000/api/products
@@ -28,5 +13,4 @@ module.exports = {
 //http://localhost:3000/api/products
 //http://localhost:3000/api/products/count
 //http://localhost:3000/api/products/sum-price
-
 

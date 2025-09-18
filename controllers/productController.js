@@ -1,68 +1,76 @@
-const db = require('../db');
+const prisma = require('../db');
+const asyncHandler = require('express-async-handler');
 
-// --- CREATE ---
-// Crear un nuevo producto (POST /api/products)
-exports.createProduct = async (req, res) => {
-    const { name, description, price, category_id } = req.body; // incluir category_id
-    try {
-        const result = await db.query(
-            'INSERT INTO products (name, description, price, category_id) VALUES ($1, $2, $3, $4) RETURNING *',
-            [name, description, price, category_id]
-        );
-        res.status(201).json(result.rows[0]);
-    } catch (err) {
-        console.error(err);
-        res.status(500).json({ error: 'Error al crear el producto' });
+// Obtener todos los productos (ruta protegida)
+const getProducts = asyncHandler(async (req, res) => {
+    const products = await prisma.products.findMany({
+        orderBy: { id: 'desc' }
+    });
+    
+    res.status(200).json({ 
+        user: req.user, // Info del usuario autenticado
+        products 
+    });
+});
+
+// Crear nuevo producto (ruta protegida)
+const createProduct = asyncHandler(async (req, res) => {
+    const { name, description, price, category_id } = req.body;
+
+    // Validación básica
+    if (!name || !price) {
+        res.status(400);
+        throw new Error('Nombre y precio son requeridos.');
     }
-};
 
-// --- READ ---
-// Obtener todos los productos (GET /api/products)
-exports.getProducts = async (req, res) => { 
-    try {
-        const result = await db.query('SELECT * FROM products');
-        res.status(200).json(result.rows);
-    } catch (err) {
-        console.error(err);
-        res.status(500).json({ error: 'Error al obtener los productos' });
-    }
-};
+    // Crear producto en la base de datos
+    const product = await prisma.products.create({
+        data: { 
+            name, 
+            description, 
+            price: parseFloat(price), 
+            category_id: category_id ? Number(category_id) : null
+        }
+    });
 
-// --- NUEVOS ENDPOINTS ---
+    res.status(201).json({ 
+        message: 'Producto creado exitosamente',
+        product 
+    });
+});
 
-// 1. Contar todos los productos (GET /api/products/count)
-exports.countProducts = async (req, res) => {
-    try {
-        const result = await db.query('SELECT COUNT(*) FROM products');
-        res.status(200).json({ total_products: parseInt(result.rows[0].count) });
-    } catch (err) {
-        console.error(err);
-        res.status(500).json({ error: 'Error al contar los productos' });
-    }
-};
+// Contar todos los productos
+const countProducts = asyncHandler(async (req, res) => {
+    const total = await prisma.products.count();
+    res.json({ total_products: total });
+});
 
-// 2. Sumatoria del precio de todos los productos (GET /api/products/sum-price)
-exports.sumPriceProducts = async (req, res) => {
-    try {
-        const result = await db.query('SELECT SUM(price) FROM products');
-        res.status(200).json({ total_price: parseFloat(result.rows[0].sum) || 0 });
-    } catch (err) {
-        console.error(err);
-        res.status(500).json({ error: 'Error al sumar los precios' });
-    }
-};
+// Sumar precios de todos los productos
+const sumPriceProducts = asyncHandler(async (req, res) => {
+    const products = await prisma.products.findMany({
+        select: { price: true }
+    });
 
-// 3. Obtener productos por categoría (GET /api/categories/:id/products)
-exports.getProductsByCategory = async (req, res) => {
-    const categoryId = req.params.id;
-    try {
-        const result = await db.query(
-            'SELECT * FROM products WHERE category_id = $1',
-            [categoryId]
-        );
-        res.status(200).json(result.rows);
-    } catch (err) {
-        console.error(err);
-        res.status(500).json({ error: 'Error al obtener los productos por categoría' });
-    }
+    const total = products.reduce((acc, p) => acc + parseFloat(p.price), 0);
+    res.json({ total_price: total });
+});
+
+// Obtener productos por categoría
+const getProductsByCategory = asyncHandler(async (req, res) => {
+    const { id } = req.params;
+    
+    const products = await prisma.products.findMany({
+        where: { category_id: Number(id) },
+        orderBy: { id: 'desc' }
+    });
+    
+    res.json(products);
+});
+
+module.exports = {
+    getProducts,
+    createProduct,
+    countProducts,
+    sumPriceProducts,
+    getProductsByCategory
 };

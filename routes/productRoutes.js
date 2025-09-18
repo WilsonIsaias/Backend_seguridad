@@ -1,16 +1,21 @@
-const express = require('express')
+const express = require('express');
 const router = express.Router();
-const productController = require('../controllers/productController');
+const {
+    getProducts,
+    createProduct,
+    countProducts,
+    sumPriceProducts,
+    getProductsByCategory
+} = require('../controllers/productController');
+const { protect } = require('../middleware/authMiddleware');
 
-// Rutas de productos
-router.post('/products', productController.createProduct)
-router.get('/products', productController.getProducts);
+// Rutas protegidas (requieren token JWT)
+router.get('/', protect, getProducts);
+router.post('/', protect, createProduct);
 
-// NUEVOS ENDPOINTS
-router.get('/products/count', productController.countProducts);
-router.get('/products/sum-price', productController.sumPriceProducts);
+// Rutas públicas
+router.get('/count', countProducts);
+router.get('/sum-price', sumPriceProducts);
+router.get('/categories/:id/products', getProductsByCategory);
 
-// Ruta para obtener productos por categoría
-router.get('/categories/:id/products', productController.getProductsByCategory);
 module.exports = router;
-

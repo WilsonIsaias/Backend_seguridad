@@ -3,10 +3,10 @@ require('dotenv').config(); // Cargar variables de entorno
 const cors = require('cors');
 
 // Importar rutas y middlewares
-const authRoutes = require('./routes/authRoutes');
-const categoryRoutes = require('./routes/categoryRoutes');
-const productRoutes = require('./routes/productRoutes');
-const { errorHandler } = require('./middleware/errorMiddleware');
+const authRoutes = require('../routes/authRoutes');
+const categoryRoutes = require('../routes/categoryRoutes');
+const productRoutes = require('../routes/productRoutes');
+const { errorHandler } = require('../middleware/errorMiddleware');
 
 const PORT = process.env.PORT || 3000;
 const app = express();

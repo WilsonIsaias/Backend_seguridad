@@ -1,16 +1,15 @@
-// src/routes/categoryRoutes.js
 const express = require('express');
 const router = express.Router();
+const {
+    createCategory,
+    getCategories,
+    getProductsByCategory
+} = require('../controllers/categoryController');
+const { protect } = require('../middleware/authMiddleware');
 
-const categoryController = require('../controllers/categoryController');
-
-// Crear categoría
-router.post('/categories', categoryController.createCategory);
-
-// Listar categorías
-router.get('/categories', categoryController.getCategories);
-
-// Productos de una categoría (1–N)
-router.get('/categories/:id/products', categoryController.getProductsByCategory);
+// Todas las rutas protegidas (requieren token JWT)
+router.post('/', protect, createCategory);
+router.get('/', protect, getCategories);
+router.get('/:id/products', protect, getProductsByCategory);
 
 module.exports = router;

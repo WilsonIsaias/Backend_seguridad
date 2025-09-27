@@ -1,73 +1,62 @@
-// src/controllers/categoryController.js
-const db = require('../db');
+const prisma = require('../db');
+const asyncHandler = require('express-async-handler');
 
-/**
- * Crear categoría
- * Endpoint: POST /api/categories
- * Body: { name }
- */
-exports.createCategory = async (req, res) => {
-  const { name } = req.body;
+// Crear nueva categoría (ruta protegida)
+const createCategory = asyncHandler(async (req, res) => {
+    const { name } = req.body;
 
-  if (!name || typeof name !== 'string') {
-    return res.status(400).json({ error: 'name es requerido y debe ser string' });
-  }
-
-  try {
-    const result = await db.query(
-      'INSERT INTO categories (name) VALUES ($1) RETURNING *',
-      [name.trim()]
-    );
-    res.status(201).json(result.rows[0]);
-  } catch (err) {
-    console.error('Error al crear categoría:', err);
-    // Maneja conflicto por UNIQUE name
-    if (err.code === '23505') {
-      return res.status(409).json({ error: 'La categoría ya existe' });
+    // Validación
+    if (!name || typeof name !== 'string') {
+        res.status(400);
+        throw new Error('name es requerido y debe ser string');
     }
-    res.status(500).json({ error: 'Error al crear la categoría' });
-  }
-};
 
-/**
- * Listar categorías
- * Endpoint: GET /api/categories
- */
-exports.getCategories = async (req, res) => {
-  try {
-    const result = await db.query('SELECT * FROM categories ORDER BY id DESC');
-    res.status(200).json(result.rows);
-  } catch (err) {
-    console.error('Error al obtener categorías:', err);
-    res.status(500).json({ error: 'Error al obtener categorías' });
-  }
-};
+    // Verificar si la categoría ya existe
+    const categoryExists = await prisma.categories.findUnique({
+        where: { name: name.trim() }
+    });
 
-/**
- * Obtener productos por categoría (relación 1–N)
- * Endpoint: GET /api/categories/:id/products
- */
-exports.getProductsByCategory = async (req, res) => {
-  const { id } = req.params;
+    if (categoryExists) {
+        res.status(409);
+        throw new Error('La categoría ya existe');
+    }
 
-  // Validación básica del id
-  if (isNaN(Number(id))) {
-    return res.status(400).json({ error: 'id de categoría inválido' });
-  }
+    // Crear categoría
+    const category = await prisma.categories.create({
+        data: { name: name.trim() }
+    });
 
-  try {
-    const result = await db.query(
-      `
-      SELECT p.*
-      FROM products p
-      WHERE p.category_id = $1
-      ORDER BY p.id DESC
-      `,
-      [Number(id)]
-    );
-    res.status(200).json(result.rows);
-  } catch (err) {
-    console.error('Error al obtener productos por categoría:', err);
-    res.status(500).json({ error: 'Error al obtener productos por categoría' });
-  }
+    res.status(201).json(category);
+});
+
+// Obtener todas las categorías (ruta protegida)
+const getCategories = asyncHandler(async (req, res) => {
+    const categories = await prisma.categories.findMany({
+        orderBy: { id: 'desc' }
+    });
+
+    res.status(200).json(categories);
+});
+
+// Obtener productos por categoría (ruta protegida)
+const getProductsByCategory = asyncHandler(async (req, res) => {
+    const { id } = req.params;
+
+    if (isNaN(Number(id))) {
+        res.status(400);
+        throw new Error('id de categoría inválido');
+    }
+
+    const products = await prisma.products.findMany({
+        where: { category_id: Number(id) },
+        orderBy: { id: 'desc' }
+    });
+
+    res.status(200).json(products);
+});
+
+module.exports = {
+    createCategory,
+    getCategories,
+    getProductsByCategory
 };
